@@ -4,7 +4,7 @@ Cyclic grid strategy based on martingale
 __author__ = "Jerry Fedorenko"
 __copyright__ = "Copyright © 2021-2025 Jerry Fedorenko aka VM"
 __license__ = "MIT"
-__version__ = "3.2.6"
+__version__ = "3.2.7"
 __maintainer__ = "Jerry Fedorenko"
 __contact__ = 'https://github.com/DogsTailFarmer'
 ##################################################################
@@ -651,7 +651,7 @@ class Strategy(StrategyBase):
             await self.cancel_grid()
         elif not self.orders.exist_grids() and self.orders_hold:
             self.message_log("Restore, no grid orders, place from hold now", tlg=True)
-            self.place_grid_part()
+            await self.place_grid_part()
         elif not self.orders.tp_order_id and not self.tp_wait_id and self.check_min_amount():
             self.message_log("Place TP", tlg=not GRID_ONLY)
             await self.place_profit_order()
@@ -1196,11 +1196,15 @@ class Strategy(StrategyBase):
             if self.cycle_buy:
                 if backtest:
                     ff = self.initial_reverse_first if self.reverse else self.initial_first
-                fs = (self.initial_reverse_second if self.reverse else self.initial_second) - self.deposit_second
+                    fs = (self.initial_reverse_second if self.reverse else self.initial_second) - self.deposit_second
+                else:
+                    fs -= (self.deposit_second - self.sum_amount_second)
             else:
-                ff = (self.initial_reverse_first if self.reverse else self.initial_first) - self.deposit_first
                 if backtest:
                     fs = self.initial_reverse_second if self.reverse else self.initial_second
+                    ff = (self.initial_reverse_first if self.reverse else self.initial_first) - self.deposit_first
+                else:
+                    ff -= (self.deposit_first - self.sum_amount_first)
         ff = self.round_truncate(ff, base=True)
         fs = self.round_truncate(fs, base=False)
         ft = self.round_truncate(ff * self.avg_rate + fs, base=False)
@@ -1339,12 +1343,14 @@ class Strategy(StrategyBase):
                 self.message_log(f"Total grid amount: first: {total_grid_amount_f}, second: {total_grid_amount_s}",
                                  log_level=logging.INFO, color=Style.CYAN)
             #
+            _bulk_mode = False
             for order in orders:
                 i, amount, price = order
                 # create order for grid
                 if i < GRID_MAX_COUNT:
-                    waiting_order_id = self.place_limit_order(buy_side, amount, price)
+                    waiting_order_id = await self.place_limit_order(buy_side, amount, price, bulk_mode=_bulk_mode)
                     self.orders_init.append_order(waiting_order_id, buy_side, amount, price)
+                    _bulk_mode = True
                 else:
                     self.orders_hold.append_order(i, buy_side, amount, price)
             #
@@ -1577,7 +1583,7 @@ class Strategy(StrategyBase):
 
     async def event_grid_update(self):
         if not self.orders:
-            self.place_grid_part()
+            await self.place_grid_part()
             return
 
         if self.reverse or self.shift_grid_threshold or self.start_after_shift:
@@ -1667,7 +1673,9 @@ class Strategy(StrategyBase):
                     self.message_log(f"Create {'Buy' if buy_side else 'Sell'} take profit order,"
                                      f" vlm: {amount}, price: {price}, profit (incl.fee): {profit}%")
                     self.tp_target = target
-                    self.tp_wait_id = self.place_limit_order_check(buy_side, amount, price, check=after_error)
+                    self.tp_wait_id = await self.place_limit_order_check(
+                        buy_side, amount, price, bulk_mode=True, check=after_error
+                    )
         elif self.orders.tp_order_id and self.tp_cancel:
             self.cancel_order_id = self.orders.tp_order_id
             self.message_log('Try cancel TP, then Start', color=Style.B_WHITE)
@@ -2143,7 +2151,7 @@ class Strategy(StrategyBase):
             self.debug_output()
             await self.start()
 
-    def place_grid_part(self) -> None:
+    async def place_grid_part(self) -> None:
         if self.orders_hold and not self.grid_remove:
             n = len(self.orders) + len(self.orders_init)
 
@@ -2154,10 +2162,11 @@ class Strategy(StrategyBase):
                     if len(placed_ids) == GRID_MAX_COUNT or len(placed_ids) + n >= self.order_q_limit:
                         break
 
-                    waiting_order_id = self.place_limit_order_check(
+                    waiting_order_id = await self.place_limit_order_check(
                         i.buy,
                         i.remaining_amount,
                         i.price,
+                        bulk_mode=True,
                         check=True
                     )
 
@@ -2258,7 +2267,7 @@ class Strategy(StrategyBase):
                         await self.reverse_after_grid_ending()
             else:
                 self.restore_orders_fire()
-                self.place_grid_part()
+                await self.place_grid_part()
 
                 if self.tp_was_filled:
                     await self.after_filled_tp(one_else_grid=True)
@@ -2446,7 +2455,9 @@ class Strategy(StrategyBase):
                     _amount = self.deposit_first
         return self.round_truncate(_amount, base=True) >= min_trade_amount
 
-    def place_limit_order_check(self, buy: bool, amount: Decimal, price: Decimal, check=False) -> int:
+    async def place_limit_order_check(
+            self, buy: bool, amount: Decimal, price: Decimal, bulk_mode: bool, check=False
+    ) -> int:
         """
         Before place limit order checking trade conditions and correct price
         """
@@ -2460,7 +2471,7 @@ class Strategy(StrategyBase):
             elif not buy and order_book.asks:
                 price = max(_price, order_book.asks[0].price)
 
-        waiting_order_id = self.place_limit_order(buy, amount, price)
+        waiting_order_id = await self.place_limit_order(buy, amount, price, bulk_mode=bulk_mode)
         if _price != price:
             self.message_log(f"For order {waiting_order_id} price was updated from {_price} to {price}",
                              log_level=logging.WARNING)
@@ -2884,7 +2895,7 @@ class Strategy(StrategyBase):
                     self.cancel_grid_hold = False
                     await self.cancel_grid()
                 elif GRID_ONLY or not self.shift_grid_threshold:
-                    self.place_grid_part()
+                    await self.place_grid_part()
 
                 if GRID_ONLY and USE_ALL_FUND:
                     self.grid_only_restart = self.get_time() + GRID_ONLY_DELAY
@@ -2899,7 +2910,7 @@ class Strategy(StrategyBase):
                 self.cancel_order_id = order_id
                 await self.cancel_order(order_id)
             elif self.place_grid_part_after_tp:
-                self.place_grid_part()
+                await self.place_grid_part()
         else:
             self.message_log(f"Did not have waiting order {client_order_id}", logging.ERROR)
 
@@ -2926,7 +2937,7 @@ class Strategy(StrategyBase):
             self.tp_wait_id = None
             await self.place_profit_order(after_error=True)
 
-        if 'FAILED_PRECONDITION' in error:
+        if 'FAILED_PRECONDITION' in error and 'PERCENT_PRICE_BY_SIDE' not in error:
             self.command = 'stopped'
 
     @auto_save_state

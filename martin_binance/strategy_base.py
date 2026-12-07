@@ -4,7 +4,7 @@ martin-binance base class and methods definitions
 __author__ = "Jerry Fedorenko"
 __copyright__ = "Copyright © 2021-2025 Jerry Fedorenko aka VM"
 __license__ = "MIT"
-__version__ = "3.2.6"
+__version__ = "3.2.7"
 __maintainer__ = "Jerry Fedorenko"
 __contact__ = "https://github.com/DogsTailFarmer"
 
@@ -247,16 +247,19 @@ class StrategyBase(metaclass=ABCMeta):
     async def transfer_to(self, symbol: str, amount: str, email=None):  # NOSONAR S7503
         if MODE in ('T', 'TC'):
             if email:
-                tasks_manage(self.tasks, self.transfer2sub(email, symbol, amount))
+                await self.transfer2sub(email, symbol, amount)
             else:
-                tasks_manage(self.tasks, self.transfer2master(symbol, amount))
+                await self.transfer2master(symbol, amount)
 
-    def place_limit_order(self, buy: bool, amount: Decimal, price: Decimal) -> int:
+    async def place_limit_order(self, buy: bool, amount: Decimal, price: Decimal, bulk_mode: bool) -> int:
         self.order_id += 1
         self.message_log(f"Send order id:{self.order_id} for {'BUY' if buy else 'SELL'}"
                          f" {any2str(amount)} by {any2str(price)} = {any2str(amount * price)}",
                          color=Style.B_YELLOW)
-        tasks_manage(self.tasks, self.create_limit_order(self.order_id, buy, any2str(amount), any2str(price)))
+        if bulk_mode:
+            tasks_manage(self.tasks, self.create_limit_order(self.order_id, buy, any2str(amount), any2str(price)))
+        else:
+            await self.create_limit_order(self.order_id, buy, any2str(amount), any2str(price))
         return self.order_id
 
     def message_log(self, msg: str, log_level=logging.INFO, tlg=False, color=Style.WHITE, tlg_inline=False) -> None:

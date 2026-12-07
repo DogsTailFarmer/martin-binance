@@ -1,3 +1,11 @@
+## 3.2.7 - 2026-12-07
+📌 chore(version): bump to 3.2.7 in `__init__`, `executor`, `strategy_base`
+🔧 chore(deps): upgrade exchanges-wrapper, aiocsv, numpy, optuna, orjson, pandas
+✨ refactor(executor, strategy_base): make `place_limit_order` async with `bulk_mode` param
+🐛 fix(executor.py): use `sum_amount` for grid calc in non-backtest mode
+🐛 fix(executor.py): skip `FAILED_PRECONDITION` stop on `PERCENT_PRICE_BY_SIDE`
+🔧 refactor(strategy_base.py): await `transfer2sub`/`transfer2master` in `transfer_to`
+
 ## 3.2.6 - 2026-11-06
 ✨ feat(version): bump to 3.2.6 in `__init__`, `executor`, `strategy_base`, CHANGELOG
 🔧 refactor(executor.py): rename exception variable `err` to `ex` in `critical_transaction`
