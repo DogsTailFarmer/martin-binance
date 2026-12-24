@@ -1,7 +1,7 @@
-exchanges-wrapper==2.2.8
+exchanges-wrapper==2.2.9
 aiofiles==25.1.0
 aiocsv==1.4.2
-apscheduler==3.11.3
+apscheduler==3.11.4
 betterproto==2.0.0b7
 colorama==0.4.6
 dash==4.4.1
@@ -26,4 +26,4 @@ toml==0.10.2
 tqdm==4.70.0
 aiohttp==3.14.5
 aiosqlite==0.22.1
-pydantic==2.14.3
+pydantic==2.14.4

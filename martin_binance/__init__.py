@@ -6,7 +6,7 @@ Free trading system for SPOT exchanges
 __author__ = "Jerry Fedorenko"
 __copyright__ = "Copyright © 2021-2026 Jerry Fedorenko aka VM"
 __license__ = "MIT"
-__version__ = "3.2.7"
+__version__ = "3.2.8"
 __maintainer__ = "Jerry Fedorenko"
 __credits__ = ["AI Collaborator — Core architecture refactoring & math optimization (developed by Google)"]
 __contact__ = "https://github.com/DogsTailFarmer"
@@ -18,7 +18,7 @@ from exchanges_wrapper.definitions import Interval
 
 HEARTBEAT = 2  # Sec
 ORDER_TIMEOUT = HEARTBEAT * 15  # Sec
-KLINES_INIT = [Interval.ONE_MINUTE, Interval.FIFTY_MINUTES, Interval.ONE_HOUR]
+KLINES_INIT = [Interval.ONE_MINUTE, Interval.FIFTY_MINUTES, Interval.ONE_HOUR, Interval.ONE_DAY]
 #
 WORK_PATH = Path(Path.home(), ".MartinBinance")
 CONFIG_PATH = Path(WORK_PATH, "config")

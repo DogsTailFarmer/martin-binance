@@ -7,7 +7,7 @@
 __author__ = "Jerry Fedorenko"
 __copyright__ = "Copyright © 2021-2025 Jerry Fedorenko aka VM"
 __license__ = "MIT"
-__version__ = "3.2.1"
+__version__ = "3.2.8"
 __maintainer__ = "Jerry Fedorenko"
 __contact__ = "https://github.com/DogsTailFarmer"
 """
@@ -71,7 +71,7 @@ ex.TRADE_CONTROL = True  # experimental, delay the start of the cycle during a n
 ex.TC_ADX_DATA_LIMIT = 60
 ex.TC_ADX_PERIOD = 14
 ex.TC_DI_DIFF = 5
-ex.TC_K = {'1m': 1.0, '15m': 2.0, '1h': 0.5}  # weighting factors for timeframes
+ex.TC_K = {'1m': 1.0, '15m': 2.0, '1h': 0.5, '1d': 0.1}  # weighting factors for timeframes
 # Other
 ex.STATUS_DELAY = 180  # Minute between sending Tlg message about current status, 0 - disable
 ex.TLG_SERVICE = False  # Enable Tlg bot service

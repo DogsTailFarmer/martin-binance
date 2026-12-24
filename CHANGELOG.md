@@ -1,3 +1,9 @@
+## 3.2.8 - 2026-12-24
+📌 chore(version): bump `__version__` to 3.2.8 across all modules
+📦 chore(deps): upgrade `exchanges-wrapper`, `apscheduler`, `pydantic`
+🔧 fix(executor): refactor free-mode funds calc via `total_for_currency` in backtest path
+✨ feat(klines): add `Interval.ONE_DAY` to `KLINES_INIT` and `'1d': 0.1` to `TC_K`
+
 ## 3.2.7 - 2026-12-07
 📌 chore(version): bump to 3.2.7 in `__init__`, `executor`, `strategy_base`
 🔧 chore(deps): upgrade exchanges-wrapper, aiocsv, numpy, optuna, orjson, pandas

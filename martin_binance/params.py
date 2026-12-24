@@ -4,7 +4,7 @@ martin-binance strategy parameters
 __author__ = "Jerry Fedorenko"
 __copyright__ = "Copyright © 2021-2026 Jerry Fedorenko aka VM"
 __license__ = "MIT"
-__version__ = "3.2.1"
+__version__ = "3.2.8"
 __maintainer__ = "Jerry Fedorenko"
 __contact__ = "https://github.com/DogsTailFarmer"
 
@@ -109,7 +109,7 @@ TLG_SERVICE = False
 TELEGRAM_CONFIG = {}
 TLG_INLINE = False
 # Backtesting
-MODE = 'T'  # 'T' - Trade, 'TC' - Trade and Collect, 'S' - Simulate
+MODE: str = 'T'  # 'T' - Trade, 'TC' - Trade and Collect, 'S' - Simulate
 XTIME = 1000  # Time accelerator
 SAVE_DS = False  # Save session result data (ticker, orders) for compare
 SAVE_PERIOD = 1 * 60 * 60  # sec, timetable for save data portion
@@ -123,4 +123,4 @@ TC_ADX_DATA_LIMIT = 60
 TC_ADX_PERIOD = 14
 TC_DI_DIFF = 5
 TC_ADX_TREND_THRESHOLD = 22.0
-TC_K = {'1m': 1.0, '15m': 2.0, '1h': 0.5}
+TC_K = {'1m': 1.0, '15m': 2.0, '1h': 0.5, '1d': 0.1}

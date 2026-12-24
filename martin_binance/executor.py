@@ -4,7 +4,7 @@ Cyclic grid strategy based on martingale
 __author__ = "Jerry Fedorenko"
 __copyright__ = "Copyright © 2021-2025 Jerry Fedorenko aka VM"
 __license__ = "MIT"
-__version__ = "3.2.7"
+__version__ = "3.2.8"
 __maintainer__ = "Jerry Fedorenko"
 __contact__ = 'https://github.com/DogsTailFarmer'
 ##################################################################
@@ -1168,7 +1168,15 @@ class Strategy(StrategyBase):
         :param backtest: bool
         :return: (ff, fs, ft, free_asset: str)
         """
-        if ff is None or fs is None:
+        if mode == 'free' and backtest:
+            if self.cycle_buy:
+                ff = self.initial_reverse_first if self.reverse else self.initial_first
+                fs = (self.initial_reverse_second if self.reverse else self.initial_second) - self.deposit_second
+            else:
+                fs = self.initial_reverse_second if self.reverse else self.initial_second
+                ff = (self.initial_reverse_first if self.reverse else self.initial_first) - self.deposit_first
+
+        elif ff is None or fs is None:
             funds = self.get_buffered_funds()
             _ff = funds.get(self.f_currency, O_DEC)
             _fs = funds.get(self.s_currency, O_DEC)
@@ -1182,29 +1190,16 @@ class Strategy(StrategyBase):
                     ff = _ff.available
                     fs = _fs.available
                 elif mode == 'free':
-                    if self.orders.tp_order_id or self.tp_wait_id:
+                    if self.cycle_buy:
                         ff = _ff.available
-                        fs = _fs.available
+                        fs = max(O_DEC, _fs.total_for_currency - self.deposit_second + self.sum_amount_second)
                     else:
-                        ff = max(O_DEC, _ff.available - self.sum_amount_first)
-                        fs = max(O_DEC, _fs.available - self.sum_amount_second)
+                        ff = max(O_DEC, _ff.total_for_currency - self.deposit_first + self.sum_amount_first)
+                        fs = _fs.available
                 elif mode == 'reserved':
                     ff = _ff.reserved
                     fs = _fs.reserved
         #
-        if mode == 'free':
-            if self.cycle_buy:
-                if backtest:
-                    ff = self.initial_reverse_first if self.reverse else self.initial_first
-                    fs = (self.initial_reverse_second if self.reverse else self.initial_second) - self.deposit_second
-                else:
-                    fs -= (self.deposit_second - self.sum_amount_second)
-            else:
-                if backtest:
-                    fs = self.initial_reverse_second if self.reverse else self.initial_second
-                    ff = (self.initial_reverse_first if self.reverse else self.initial_first) - self.deposit_first
-                else:
-                    ff -= (self.deposit_first - self.sum_amount_first)
         ff = self.round_truncate(ff, base=True)
         fs = self.round_truncate(fs, base=False)
         ft = self.round_truncate(ff * self.avg_rate + fs, base=False)
